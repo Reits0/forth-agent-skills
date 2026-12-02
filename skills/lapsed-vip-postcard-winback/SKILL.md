@@ -17,11 +17,12 @@ Use this skill when a Shopify or D2C brand wants to win back lapsed customers wi
    - If `forthcast` is connected, verify that the brand's hero SKUs have at least 30 days of inventory cover so the winback offer does not drive traffic to an out-of-stock product.
 
 2. **Model postcard campaign ROI on TouchDrop**
-   - Ask for (or infer from the user's brief) the target country (AU, US, UK, EU), audience size of lapsed buyers (typically 60 to 180 days since last order), average order value, and gross margin.
-   - Use the TouchDrop B2B ROI calculator tool to estimate total print-and-postage cost, break-even conversion rate, and projected net return.
+   - Ask for (or infer from the user's brief) the target market (`AU`, `US`, `UK`, `NL`, `EU`), audience size of lapsed buyers (`lapsed_customers`, typically 60 to 180 days since last order), and `average_order_value`.
+   - Call `estimate_winback_roi` on `touchdrop-b2b` to estimate Starter/Growth/Scale send costs, break-even conversion rate, and projected net return.
 
-3. **Generate a sample postcard concept**
-   - Use the TouchDrop B2B preview tool with the brand's storefront URL or hero product details to produce a proof link and offer copy (short headline, single clear discount or QR incentive, no clutter).
+3. **Generate a sample postcard concept and campaign brief**
+   - Call `preview_brand_postcard` with `store_url` to generate a press-exact 300 DPI proof link.
+   - Call `draft_winback_campaign` with `store_url`, `target_segment_size`, and `market` to build the concrete Klaviyo, Omnisend, or CSV launch brief (short headline, single clear offer or QR incentive, suppression window).
 
 4. **Output format**
    - Present a short brief with:

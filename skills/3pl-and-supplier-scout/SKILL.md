@@ -17,14 +17,15 @@ Use this skill when an ecommerce operator wants to switch 3PLs, expand fulfillme
    - Confirm target country/region, monthly order volume, product category (fragile, apparel, supplements, hazmat, cold chain), and whether the operator also needs factory/supplier landed-cost checks.
 
 2. **Shortlist matching 3PLs on ForthMatch**
-   - Call `search_3pl_providers` with the target country, region/state, and required capabilities.
+   - Call `search_3pl_directory` with the target country, region/state, and required capabilities.
    - Fetch detailed warehouse profiles for the top 3 to 5 candidates using `get_3pl_profile`.
    - Compare warehouse locations, supported channels (Shopify, Amazon FBA prep, B2B/EDI), order minimums, and specialties.
+   - Only call `request_3pl_quotes` after the user confirms they want quotes and agrees to share their store brief.
 
 3. **Benchmark supplier quotes and landed cost on ForthSource (when sourcing)**
-   - Run `calculate_landed_cost` with unit price, freight, duty/tariff assumptions, and MOQ.
+   - Run `calculate_landed_cost_and_margin` with `unit_cost_usd`, `quantity`, and `unit_weight_kg` to compare Ocean, Air, and Express landed cost and margin.
    - If the operator has 2 or more factory quotes, call `compare_supplier_quotes` to rank effective landed unit cost, payment terms, and lead time.
-   - Run sanctions/entity screening (`check_ofac_sanctions`) on any new supplier before wiring a deposit.
+   - Run sanctions and price red-flag screening (`audit_supplier_risk`) on any new supplier before wiring a deposit, or generate an outreach template with `draft_supplier_rfq`.
 
 4. **Output format**
    - Deliver a compact side-by-side comparison table (3PL name, locations, order minimum, strengths, and direct quote link).
