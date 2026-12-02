@@ -1,0 +1,30 @@
+{
+  "name": "forth-agent-skills",
+  "version": "1.1.0",
+  "description": "Zero-dependency headless CLI and agent skill pack for the 7 live Forthsuite and TouchDrop remote MCP servers.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "forth-mcp": "./bin/forth-mcp.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Reits0/forth-agent-skills.git"
+  },
+  "keywords": [
+    "mcp",
+    "cli",
+    "agent-skills",
+    "ecommerce",
+    "shopify",
+    "forthclear",
+    "forthcast",
+    "forthroute",
+    "forthmatch",
+    "forthsource",
+    "touchdrop"
+  ]
+}

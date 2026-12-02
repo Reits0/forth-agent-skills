@@ -1,0 +1,32 @@
+---
+name: 3pl-and-supplier-scout
+description: Shortlist matching 3PL fulfillment warehouses (ForthMatch) and compare factory/supplier landed costs and compliance risk (ForthSource) in one workflow.
+---
+
+# 3PL and Supplier Scout
+
+Use this skill when an ecommerce operator wants to switch 3PLs, expand fulfillment into a new region (US, UK, EU, AU), or benchmark supplier quotes and landed costs before placing a purchase order.
+
+## Required MCP Servers
+- `forthmatch` (`https://forthmatch.io/mcp`)
+- `forthsource` (`https://app.forthsource.io/mcp`)
+
+## Workflow
+
+1. **Clarify the lane and constraints**
+   - Confirm target country/region, monthly order volume, product category (fragile, apparel, supplements, hazmat, cold chain), and whether the operator also needs factory/supplier landed-cost checks.
+
+2. **Shortlist matching 3PLs on ForthMatch**
+   - Call `search_3pl_providers` with the target country, region/state, and required capabilities.
+   - Fetch detailed warehouse profiles for the top 3 to 5 candidates using `get_3pl_profile`.
+   - Compare warehouse locations, supported channels (Shopify, Amazon FBA prep, B2B/EDI), order minimums, and specialties.
+
+3. **Benchmark supplier quotes and landed cost on ForthSource (when sourcing)**
+   - Run `calculate_landed_cost` with unit price, freight, duty/tariff assumptions, and MOQ.
+   - If the operator has 2 or more factory quotes, call `compare_supplier_quotes` to rank effective landed unit cost, payment terms, and lead time.
+   - Run sanctions/entity screening (`check_ofac_sanctions`) on any new supplier before wiring a deposit.
+
+4. **Output format**
+   - Deliver a compact side-by-side comparison table (3PL name, locations, order minimum, strengths, and direct quote link).
+   - If sourcing, include a second table showing landed unit cost, margin at target retail price, and OFAC check status.
+   - Do not submit any external RFQ or wire instructions without explicit user confirmation.
