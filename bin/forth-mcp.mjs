@@ -72,7 +72,8 @@ async function rpc(url, method, params = {}, opts = {}) {
   const headers = {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
-    "MCP-Protocol-Version": PROTOCOL_VERSION
+    "MCP-Protocol-Version": PROTOCOL_VERSION,
+    "User-Agent": "forth-mcp-cli/1.1.0"
   };
   if (opts.token) {
     headers.Authorization = `Bearer ${opts.token}`;
