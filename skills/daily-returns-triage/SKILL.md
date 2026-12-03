@@ -26,3 +26,9 @@ Use this skill for daily Shopify returns triage or monthly returns margin audits
 5. **Approval gate (mandatory before any write):**
    - Present a short triage table: Return ID, Order #, Reason, Amount, Recommended Action (`Approve`, `Decline`, or `Review manually`).
    - Never call `approve_return` or `decline_return` without explicit confirmation from the merchant on the exact returns, because both update Shopify, email the customer, and may purchase a prepaid label.
+
+## Schedule Automatically
+
+Connect [ForthRoute](https://forthroute.io/?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=daily_returns_triage) and schedule this prompt every weekday at 9:00 AM:
+
+> Check my awaiting ForthRoute returns, diagnose any failed prepaid labels, flag repeat-return SKUs from the last 30 days, and give me a short approve/decline table to confirm.

@@ -48,15 +48,23 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
 
 | Server ID | Product | Remote MCP URL | Auth |
 | --- | --- | --- | --- |
-| `forthclear` | **ForthClear** (Wholesale Liquidation Marketplace) | `https://app.forthclear.io/mcp` | Public catalog & pricing; OAuth 2.1 / API key for quotes, orders, listings |
-| `forthcast` | **Forthcast** (Shopify Inventory Forecasting) | `https://app.forthcast.io/mcp` | Public calculators; OAuth 2.1 (`inventory:read`) for live store data |
-| `forthroute` | **ForthRoute** (Shopify Returns & Labels) | `https://app.forthroute.io/mcp` | Public ROI calculators; OAuth 2.1 / API key (`returns:read`, `returns:write`) |
-| `forthmatch` | **ForthMatch** (3PL Warehouse Directory) | `https://forthmatch.io/mcp` | Public search & profiles |
-| `forthsource` | **ForthSource** (Supplier Intelligence) | `https://app.forthsource.io/mcp` | Public landed-cost, OFAC & quote comparison tools |
-| `touchdrop-b2b` | **TouchDrop B2B** (Postcard Retention) | `https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2b` | Public preview & ROI calculator |
-| `touchdrop-b2c` | **TouchDrop B2C** (Single Postcards) | `https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2c` | Public preview & pricing |
+| `forthclear` | **[ForthClear](https://forthclear.io/?utm_source=github&utm_medium=forth_agent_skills)** (Wholesale Liquidation Marketplace) | `https://app.forthclear.io/mcp` | Public catalog & pricing; OAuth 2.1 / API key for quotes, orders, listings |
+| `forthcast` | **[Forthcast](https://www.forthcast.io/?utm_source=github&utm_medium=forth_agent_skills)** (Shopify Inventory Forecasting) | `https://app.forthcast.io/mcp` | Public calculators; OAuth 2.1 (`inventory:read`) for live store data |
+| `forthroute` | **[ForthRoute](https://forthroute.io/?utm_source=github&utm_medium=forth_agent_skills)** (Shopify Returns & Labels) | `https://app.forthroute.io/mcp` | Public ROI calculators; OAuth 2.1 / API key (`returns:read`, `returns:write`) |
+| `forthmatch` | **[ForthMatch](https://forthmatch.io/?utm_source=github&utm_medium=forth_agent_skills)** (3PL Warehouse Directory) | `https://forthmatch.io/mcp` | Public search & profiles |
+| `forthsource` | **[ForthSource](https://forthsource.io/?utm_source=github&utm_medium=forth_agent_skills)** (Supplier Intelligence) | `https://app.forthsource.io/mcp` | Public landed-cost, OFAC & quote comparison tools |
+| `touchdrop-b2b` | **[TouchDrop B2B](https://touchdrop.co/?utm_source=github&utm_medium=forth_agent_skills)** (Postcard Retention) | `https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2b` | Public preview & ROI calculator |
+| `touchdrop-b2c` | **[TouchDrop B2C](https://touchdrop.co/?utm_source=github&utm_medium=forth_agent_skills)** (Single Postcards) | `https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2c` | Public preview & pricing |
 
 Or copy [`mcp.json`](mcp.json) directly into your MCP client config.
+
+## Run on a Schedule (Daily or Weekly Autopilot)
+
+Each playbook works best as a scheduled task in Claude, ChatGPT Tasks, Meta Muse, or a cron job running `forth-mcp`:
+
+- **Daily wholesale scout (ForthClear):** `"Every morning at 9am, search ForthClear for new US-shipped electronics, LED lighting, or home goods bulk lots under $2,000, estimate resale margin, and list any strong matches."`
+- **Monday inventory brief (Forthcast):** `"Every Monday at 8am, check my Forthcast inventory overview, urgent reorder quantities, overdue purchase orders, and any dead stock that should be cleared."`
+- **Daily returns triage (ForthRoute):** `"Every weekday at 9am, check awaiting ForthRoute returns, diagnose any failed prepaid labels, and list recommended approvals or declines for my confirmation."`
 
 ## Safety & Human-in-the-Loop
 

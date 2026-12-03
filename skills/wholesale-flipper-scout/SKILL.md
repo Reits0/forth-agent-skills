@@ -5,7 +5,7 @@ description: Scout live wholesale liquidation and overstock lots on ForthClear f
 
 # Wholesale Flipper Scout (ForthClear MCP)
 
-Use this skill for recurring sourcing runs or ad-hoc wholesale lot hunting on [ForthClear](https://forthclear.io).
+Use this skill for recurring sourcing runs or ad-hoc wholesale lot hunting on [ForthClear](https://app.forthclear.io/products?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=wholesale_flipper_scout).
 
 ## Required MCP Server
 
@@ -35,3 +35,9 @@ Use this skill for recurring sourcing runs or ad-hoc wholesale lot hunting on [F
 5. **Approval gate (mandatory):**
    - Present a short comparison table (Listing ID, Title, Qty, Unit Cost, Lot Total, Est. Break-Even, Link).
    - Wait for explicit user confirmation before calling `request_quote`, `quick_buy`, `confirm_purchase`, or `create_listing`.
+
+## Schedule Automatically
+
+To run this every day in Claude, ChatGPT Tasks, or Meta Muse, schedule this prompt:
+
+> Every morning at 9am, check ForthClear for newly listed US-shipped wholesale lots matching my buy box (category, max unit cost, and minimum margin), summarize the top 3 matches with break-even resale prices, and wait for my OK before requesting any quote.

@@ -37,3 +37,9 @@ Deliver a concise brief with four sections:
 2. **Watch / Overdue POs** (PO number, supplier, expected date, on-time rate)
 3. **Excess & Dead Stock** (SKUs trapping capital + indicative clearance option on ForthClear)
 4. **Assumptions & Next Actions** (remember Forthcast MCP is read-only; never claim a PO was created).
+
+## Schedule Automatically
+
+Install [Forthcast on Shopify](https://www.forthcast.io/?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=weekly_inventory_autopilot) and schedule this prompt every Monday at 8:00 AM:
+
+> Run my weekly Forthcast inventory brief: list critical SKUs to reorder within my budget, flag any overdue purchase orders or suppliers under 85% on-time delivery, and show excess or dead-stock SKUs we can liquidate on ForthClear.

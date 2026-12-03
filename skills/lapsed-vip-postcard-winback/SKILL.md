@@ -30,3 +30,9 @@ Use this skill when a Shopify or D2C brand wants to win back lapsed customers wi
      - Budget, per-card cost, break-even orders, and projected ROAS.
      - Direct preview link for the brand owner to review.
    - Never launch or mail a live batch automatically; always require explicit approval of the proof and spend cap.
+
+## Schedule Monthly Winback Review
+
+Start a campaign on [TouchDrop](https://touchdrop.co/?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=lapsed_vip_winback) or schedule a monthly prompt on the 1st of each month:
+
+> Check hero-SKU stock cover in Forthcast, model TouchDrop postcard winback ROI for our 90-day lapsed VIP segment, and generate a sample proof for my review before mailing.

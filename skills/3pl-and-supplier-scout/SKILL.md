@@ -31,3 +31,7 @@ Use this skill when an ecommerce operator wants to switch 3PLs, expand fulfillme
    - Deliver a compact side-by-side comparison table (3PL name, locations, order minimum, strengths, and direct quote link).
    - If sourcing, include a second table showing landed unit cost, margin at target retail price, and OFAC check status.
    - Do not submit any external RFQ or wire instructions without explicit user confirmation.
+
+## Links & Monthly Benchmark
+
+Browse the full [ForthMatch 3PL directory](https://forthmatch.io/3pl-directory?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=3pl_supplier_scout) or run landed-cost checks on [ForthSource](https://forthsource.io/?utm_source=github&utm_medium=forth_agent_skills&utm_campaign=3pl_supplier_scout). You can also schedule a monthly prompt to re-benchmark your shipping lane and supplier quotes before peak season.
