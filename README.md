@@ -58,6 +58,27 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
 
 Or copy [`mcp.json`](mcp.json) directly into your MCP client config.
 
+### One-Click Install in AWS Kiro
+
+| Server | One-Click Install |
+| --- | --- |
+| **ForthClear** | [Add ForthClear to Kiro](https://kiro.dev/launch/mcp/add?name=forthclear&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.forthclear.io%2Fmcp%22%7D) |
+| **Forthcast Inventory** | [Add Forthcast to Kiro](https://kiro.dev/launch/mcp/add?name=forthcast&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.forthcast.io%2Fmcp%22%7D) |
+| **ForthRoute Returns** | [Add ForthRoute to Kiro](https://kiro.dev/launch/mcp/add?name=forthroute&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.forthroute.io%2Fmcp%22%7D) |
+| **ForthMatch 3PL Directory** | [Add ForthMatch to Kiro](https://kiro.dev/launch/mcp/add?name=forthmatch&config=%7B%22url%22%3A%22https%3A%2F%2Fforthmatch.io%2Fmcp%22%7D) |
+| **ForthSource Supplier Intel** | [Add ForthSource to Kiro](https://kiro.dev/launch/mcp/add?name=forthsource&config=%7B%22url%22%3A%22https%3A%2F%2Fapp.forthsource.io%2Fmcp%22%7D) |
+| **TouchDrop B2B Postcards** | [Add TouchDrop B2B to Kiro](https://kiro.dev/launch/mcp/add?name=touchdrop-b2b&config=%7B%22url%22%3A%22https%3A%2F%2Ftouchdrop-studio-v3-829732776334.us-central1.run.app%2Fmcp%2Fb2b%22%7D) |
+| **TouchDrop B2C Postcards** | [Add TouchDrop B2C to Kiro](https://kiro.dev/launch/mcp/add?name=touchdrop-b2c&config=%7B%22url%22%3A%22https%3A%2F%2Ftouchdrop-studio-v3-829732776334.us-central1.run.app%2Fmcp%2Fb2c%22%7D) |
+
+## Privacy Policy & Support
+
+- **ForthClear:** [Privacy Policy](https://forthclear.io/privacy) | Support: `info@forthclear.io` ([Contact](https://forthclear.io/contact))
+- **Forthcast Inventory:** [Privacy Policy](https://www.forthcast.io/privacy) | Support: `info@forthcast.io`
+- **ForthRoute Returns:** [Privacy Policy](https://forthroute.io/privacy) | Support: `returns@forthroute.io`
+- **ForthMatch 3PL Directory:** [Privacy Policy](https://forthmatch.io/privacy) | Support: `info@forthmatch.io`
+- **ForthSource Supplier Intel:** [Privacy Policy](https://forthsource.io/privacy) | Support: `info@forthsource.io`
+- **TouchDrop Postcards (B2B & B2C):** [Privacy Policy](https://touchdrop.com.au/privacy) | Support: `support@touchdrop.com.au`
+
 ## Run on a Schedule (Daily or Weekly Autopilot)
 
 Each playbook works best as a scheduled task in Claude, ChatGPT Tasks, Meta Muse, or a cron job running `forth-mcp`:

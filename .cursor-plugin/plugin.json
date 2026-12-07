@@ -1,0 +1,25 @@
+{
+  "name": "forth-agent-skills",
+  "version": "1.1.0",
+  "description": "Ready-to-install ecommerce operator skills, headless CLI, and Streamable HTTP MCP configs for ForthClear, Forthcast, ForthRoute, ForthMatch, ForthSource, and TouchDrop.",
+  "author": {
+    "name": "Forthsuite",
+    "url": "https://forthsuite.io"
+  },
+  "homepage": "https://github.com/Reits0/forth-agent-skills",
+  "repository": "https://github.com/Reits0/forth-agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ecommerce",
+    "shopify",
+    "inventory",
+    "returns",
+    "wholesale",
+    "liquidation",
+    "3pl",
+    "direct-mail"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}
