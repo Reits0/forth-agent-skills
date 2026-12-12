@@ -58,6 +58,19 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
 
 Or copy [`mcp.json`](mcp.json) directly into your MCP client config.
 
+### One-Click Install in Claude Directory
+
+Four servers are already live in Anthropic's official Claude Connector Directory (install directly in Claude Web, Desktop, or Code):
+
+| Server | Claude Directory | Also Live On |
+| --- | --- | --- |
+| **ForthSource Supplier Intel** | [Install in Claude](https://claude.ai/plugins/id/plugin_01GQ3LJuNdkxQtPNXvR48hfk?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
+| **ForthRoute Returns** | [Install in Claude](https://claude.ai/plugins/id/plugin_01VpbCDkRhUUdvs7siAryqzW?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
+| **Forthcast Inventory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01DeapRvA6czVkpw7qm3PeYC?via=directory) | ChatGPT Apps, Official MCP Registry, Glama, SealKeeper (Silver), Toolradar |
+| **ForthMatch 3PL Directory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01XUZ9WAfdTZShAFvqXN54Am?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
+| **ForthClear** | In review (connect via URL: `https://app.forthclear.io/mcp`) | ChatGPT Apps, Meta Muse, Official MCP Registry, Glama, SealKeeper (Silver), Toolradar |
+| **TouchDrop B2B & B2C** | In review (connect via `/mcp/b2b` or `/mcp/b2c`) | Official MCP Registry, Glama, Toolradar |
+
 ### One-Click Install in AWS Kiro
 
 | Server | One-Click Install |
