@@ -7,6 +7,7 @@ Ready-to-install agent skills (`SKILL.md` playbooks), plugin manifests, and a ze
 ### Claude Code / Antigravity Plugin
 ```bash
 /plugin marketplace add Reits0/forth-agent-skills
+/plugin install forth-agent-skills
 ```
 
 ### Universal Agent Skills (`npx skills`)

@@ -34,7 +34,7 @@ const SERVERS = {
   },
   forthsource: {
     url: "https://app.forthsource.io/mcp",
-    envToken: null,
+    envToken: "FORTHSOURCE_API_KEY",
     label: "ForthSource Supplier Intelligence"
   },
   "touchdrop-b2b": {
@@ -51,7 +51,7 @@ const SERVERS = {
 
 const PROTOCOL_VERSION = "2025-06-18";
 
-function parseSseOrJson(text) {
+function parseSseOrJson(text, expectedId = null) {
   const trimmed = text.trim();
   if (!trimmed) return {};
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
@@ -65,7 +65,19 @@ function parseSseOrJson(text) {
   if (dataLines.length === 0) {
     throw new Error(`Unexpected non-JSON MCP response: ${trimmed.slice(0, 200)}`);
   }
-  return JSON.parse(dataLines[dataLines.length - 1]);
+  const parsed = [];
+  for (const dl of dataLines) {
+    try { parsed.push(JSON.parse(dl)); } catch { /* ignore keepalives */ }
+  }
+  if (parsed.length === 0) {
+    throw new Error(`No JSON-RPC payload found in SSE stream: ${trimmed.slice(0, 200)}`);
+  }
+  if (expectedId !== null) {
+    const exact = parsed.find((p) => p && typeof p === "object" && p.id === expectedId);
+    if (exact) return exact;
+  }
+  const withResultOrError = [...parsed].reverse().find((p) => p && typeof p === "object" && ("result" in p || "error" in p));
+  return withResultOrError || parsed[parsed.length - 1];
 }
 
 async function rpc(url, method, params = {}, opts = {}) {
@@ -81,9 +93,10 @@ async function rpc(url, method, params = {}, opts = {}) {
   if (opts.sessionId) {
     headers["Mcp-Session-Id"] = opts.sessionId;
   }
+  const reqId = opts.id ?? 1;
   const body = JSON.stringify({
     jsonrpc: "2.0",
-    id: opts.id ?? 1,
+    id: reqId,
     method,
     params
   });
@@ -100,11 +113,11 @@ async function rpc(url, method, params = {}, opts = {}) {
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} from ${url} (${ms}ms): ${text.slice(0, 300)}`);
   }
-  const payload = parseSseOrJson(text);
+  const payload = parseSseOrJson(text, reqId);
   return { payload, sessionId, ms, status: res.status };
 }
 
-async function initSession(url, token) {
+async function initSession(url, token, timeoutMs = 30_000) {
   const init = await rpc(
     url,
     "initialize",
@@ -113,8 +126,11 @@ async function initSession(url, token) {
       capabilities: {},
       clientInfo: { name: "forth-mcp-cli", version: "1.1.0" }
     },
-    { token, id: 1 }
+    { token, id: 1, timeoutMs }
   );
+  if (init.payload?.error) {
+    throw new Error(`MCP initialize error (${init.payload.error.code}): ${init.payload.error.message || JSON.stringify(init.payload.error)}`);
+  }
   // Send MCP lifecycle handshake notification (best-effort; ignore non-2xx on stateless endpoints)
   try {
     const headers = {
@@ -137,8 +153,15 @@ async function initSession(url, token) {
   return init;
 }
 
-function getToken(serverCfg, cliToken) {
-  return cliToken || (serverCfg.envToken ? process.env[serverCfg.envToken] : null) || process.env.FORTH_MCP_TOKEN || null;
+function getToken(serverCfg, cliToken, allowGenericFallback = false) {
+  if (cliToken) return cliToken;
+  if (serverCfg.envToken && process.env[serverCfg.envToken]) {
+    return process.env[serverCfg.envToken];
+  }
+  if (allowGenericFallback && serverCfg.envToken && process.env.FORTH_MCP_TOKEN) {
+    return process.env.FORTH_MCP_TOKEN;
+  }
+  return null;
 }
 
 function usage() {
@@ -148,11 +171,11 @@ Commands:
   forth-mcp servers                                   List all 7 live MCP endpoints
   forth-mcp ping                                      Health-check all 7 servers with latency & tool count
   forth-mcp tools <server> [--json]                   List available tools for a server
-  forth-mcp call <server> <tool> ['{...}'] [--arg k=v ...] [--token T] [--raw]
+  forth-mcp call <server> <tool> ['{...}'] [--arg k=v ...] [--arg-str k=v ...] [--token T] [--timeout MS] [--raw]
                                                       Call a tool and print structured output
 
 Servers: ${Object.keys(SERVERS).join(", ")}
-Auth:    Public tools need no token. For authenticated store/buyer tools pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_OAUTH_TOKEN / FORTHROUTE_API_KEY / FORTH_MCP_TOKEN.`);
+Auth:    Public tools need no token. For authenticated store/buyer tools pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_OAUTH_TOKEN / FORTHROUTE_API_KEY / FORTHSOURCE_API_KEY (or FORTH_MCP_TOKEN when calling a single auth-enabled server).`);
 }
 
 function parseScalar(raw) {
@@ -175,19 +198,33 @@ async function main() {
   }
 
   let cliToken = null;
+  let cliTimeoutMs = null;
   let wantJson = false;
   let wantRaw = false;
   const kvArgs = {};
   const positional = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (a === "--token" && i + 1 < args.length) {
+    if (a === "--token") {
+      if (i + 1 >= args.length) throw new Error("--token requires a value.");
       cliToken = args[++i];
-    } else if (a === "--arg" && i + 1 < args.length) {
+    } else if (a === "--timeout") {
+      if (i + 1 >= args.length) throw new Error("--timeout requires a positive millisecond value.");
+      const parsedMs = Number(args[++i]);
+      if (!Number.isFinite(parsedMs) || parsedMs <= 0) throw new Error("--timeout must be a positive number of milliseconds.");
+      cliTimeoutMs = parsedMs;
+    } else if (a === "--arg") {
+      if (i + 1 >= args.length) throw new Error("--arg requires key=value.");
       const pair = args[++i];
       const eq = pair.indexOf("=");
       if (eq === -1) throw new Error(`Invalid --arg "${pair}". Expected key=value.`);
       kvArgs[pair.slice(0, eq)] = parseScalar(pair.slice(eq + 1));
+    } else if (a === "--arg-str") {
+      if (i + 1 >= args.length) throw new Error("--arg-str requires key=value.");
+      const pair = args[++i];
+      const eq = pair.indexOf("=");
+      if (eq === -1) throw new Error(`Invalid --arg-str "${pair}". Expected key=value.`);
+      kvArgs[pair.slice(0, eq)] = pair.slice(eq + 1);
     } else if (a === "--json") {
       wantJson = true;
     } else if (a === "--raw") {
@@ -211,12 +248,16 @@ async function main() {
   }
 
   if (cmd === "ping") {
+    const pingTimeout = cliTimeoutMs ?? 30_000;
     const results = await Promise.all(
       Object.entries(SERVERS).map(async ([id, cfg]) => {
         try {
-          const token = getToken(cfg, cliToken);
-          const init = await initSession(cfg.url, token);
-          const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, id: 2 });
+          // Never broadcast FORTH_MCP_TOKEN or --token across unrelated remote origins during ping
+          const init = await initSession(cfg.url, null, pingTimeout);
+          const list = await rpc(cfg.url, "tools/list", {}, { sessionId: init.sessionId, id: 2, timeoutMs: pingTimeout });
+          if (list.payload?.error) {
+            throw new Error(`tools/list error (${list.payload.error.code}): ${list.payload.error.message || JSON.stringify(list.payload.error)}`);
+          }
           const tools = list.payload?.result?.tools || [];
           const bytes = Buffer.byteLength(JSON.stringify(list.payload?.result || {}), "utf8");
           return {
@@ -244,11 +285,16 @@ async function main() {
     console.error(`Unknown server "${serverName}". Available: ${Object.keys(SERVERS).join(", ")}`);
     process.exit(2);
   }
-  const token = getToken(cfg, cliToken);
+  const token = getToken(cfg, cliToken, true);
 
   if (cmd === "tools") {
-    const init = await initSession(cfg.url, token);
-    const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, id: 2 });
+    const toolsTimeout = cliTimeoutMs ?? 30_000;
+    const init = await initSession(cfg.url, token, toolsTimeout);
+    const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, id: 2, timeoutMs: toolsTimeout });
+    if (list.payload?.error) {
+      console.error(JSON.stringify(list.payload.error, null, 2));
+      process.exit(1);
+    }
     const tools = list.payload?.result?.tools || [];
     if (wantJson) {
       console.log(JSON.stringify(tools, null, 2));
@@ -272,12 +318,13 @@ async function main() {
       toolArgs = JSON.parse(positional[3]);
     }
     Object.assign(toolArgs, kvArgs);
-    const init = await initSession(cfg.url, token);
+    const callTimeout = cliTimeoutMs ?? 60_000;
+    const init = await initSession(cfg.url, token, Math.min(callTimeout, 30_000));
     const call = await rpc(
       cfg.url,
       "tools/call",
       { name: toolName, arguments: toolArgs },
-      { token, sessionId: init.sessionId, id: 2 }
+      { token, sessionId: init.sessionId, id: 2, timeoutMs: callTimeout }
     );
     if (wantRaw) {
       console.log(JSON.stringify(call.payload, null, 2));
