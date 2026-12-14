@@ -8,6 +8,9 @@
   },
   "homepage": "https://github.com/Reits0/forth-agent-skills",
   "repository": "https://github.com/Reits0/forth-agent-skills",
+  "privacyPolicyUrl": "https://forthsuite.io/privacy-policy",
+  "termsOfServiceUrl": "https://forthsuite.io/terms",
+  "supportUrl": "https://forthsuite.io/contact",
   "license": "MIT",
   "keywords": [
     "mcp",

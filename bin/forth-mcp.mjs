@@ -49,7 +49,7 @@ const SERVERS = {
   }
 };
 
-const PROTOCOL_VERSION = "2025-06-18";
+const PROTOCOL_VERSION = "2025-11-25";
 
 function parseSseOrJson(text, expectedId = null) {
   const trimmed = text.trim();
@@ -81,10 +81,11 @@ function parseSseOrJson(text, expectedId = null) {
 }
 
 async function rpc(url, method, params = {}, opts = {}) {
+  const protocolVersion = opts.protocolVersion || PROTOCOL_VERSION;
   const headers = {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
-    "MCP-Protocol-Version": PROTOCOL_VERSION,
+    "MCP-Protocol-Version": protocolVersion,
     "User-Agent": "forth-mcp-cli/1.1.0"
   };
   if (opts.token) {
@@ -131,12 +132,13 @@ async function initSession(url, token, timeoutMs = 30_000) {
   if (init.payload?.error) {
     throw new Error(`MCP initialize error (${init.payload.error.code}): ${init.payload.error.message || JSON.stringify(init.payload.error)}`);
   }
+  const protocolVersion = init.payload?.result?.protocolVersion || PROTOCOL_VERSION;
   // Send MCP lifecycle handshake notification (best-effort; ignore non-2xx on stateless endpoints)
   try {
     const headers = {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
-      "MCP-Protocol-Version": PROTOCOL_VERSION,
+      "MCP-Protocol-Version": protocolVersion,
       "User-Agent": "forth-mcp-cli/1.1.0"
     };
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -150,7 +152,7 @@ async function initSession(url, token, timeoutMs = 30_000) {
   } catch {
     // Non-fatal on stateless servers
   }
-  return init;
+  return { ...init, protocolVersion };
 }
 
 function getToken(serverCfg, cliToken, allowGenericFallback = false) {
@@ -182,8 +184,17 @@ function parseScalar(raw) {
   if (raw === "true") return true;
   if (raw === "false") return false;
   if (raw === "null") return null;
-  // Preserve leading-zero identifiers like postal codes ("02138") or SKUs ("00123") as strings
-  if (/^-?(?:0|[1-9]\d*)(\.\d+)?$/.test(raw)) return Number(raw);
+  // Preserve leading-zero identifiers ("02138", "00123") and 16+ digit IDs (Shopify order IDs, tracking numbers) as strings
+  if (/^-?(?:0|[1-9]\d*)(\.\d+)?$/.test(raw)) {
+    if (!raw.includes(".")) {
+      const digits = raw.startsWith("-") ? raw.slice(1) : raw;
+      const n = Number(raw);
+      if (digits.length < 16 && Number.isSafeInteger(n)) return n;
+      return raw;
+    }
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n;
+  }
   if ((raw.startsWith("{") && raw.endsWith("}")) || (raw.startsWith("[") && raw.endsWith("]"))) {
     try { return JSON.parse(raw); } catch { /* fall through */ }
   }
@@ -254,7 +265,7 @@ async function main() {
         try {
           // Never broadcast FORTH_MCP_TOKEN or --token across unrelated remote origins during ping
           const init = await initSession(cfg.url, null, pingTimeout);
-          const list = await rpc(cfg.url, "tools/list", {}, { sessionId: init.sessionId, id: 2, timeoutMs: pingTimeout });
+          const list = await rpc(cfg.url, "tools/list", {}, { sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: pingTimeout });
           if (list.payload?.error) {
             throw new Error(`tools/list error (${list.payload.error.code}): ${list.payload.error.message || JSON.stringify(list.payload.error)}`);
           }
@@ -290,7 +301,7 @@ async function main() {
   if (cmd === "tools") {
     const toolsTimeout = cliTimeoutMs ?? 30_000;
     const init = await initSession(cfg.url, token, toolsTimeout);
-    const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, id: 2, timeoutMs: toolsTimeout });
+    const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: toolsTimeout });
     if (list.payload?.error) {
       console.error(JSON.stringify(list.payload.error, null, 2));
       process.exit(1);
@@ -324,7 +335,7 @@ async function main() {
       cfg.url,
       "tools/call",
       { name: toolName, arguments: toolArgs },
-      { token, sessionId: init.sessionId, id: 2, timeoutMs: callTimeout }
+      { token, sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: callTimeout }
     );
     if (wantRaw) {
       console.log(JSON.stringify(call.payload, null, 2));
@@ -335,7 +346,7 @@ async function main() {
       process.exit(1);
     }
     const res = call.payload?.result || {};
-    if (res.structuredContent) {
+    if (res.structuredContent && typeof res.structuredContent === "object" && Object.keys(res.structuredContent).length > 0) {
       console.log(JSON.stringify(res.structuredContent, null, 2));
     } else if (Array.isArray(res.content)) {
       const textParts = res.content.filter((c) => c.type === "text").map((c) => c.text);

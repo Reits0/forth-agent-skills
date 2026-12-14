@@ -42,8 +42,8 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
    Reviews pending Shopify returns, diagnoses prepaid label failures, flags defective SKUs, recommends keep-it vs. exchange rules, and prepares approval or decline actions for one-click confirmation.
 4. **[3pl-and-supplier-scout](skills/3pl-and-supplier-scout/SKILL.md)** (`ForthMatch` + `ForthSource`)
    Shortlists matching 3PL fulfillment warehouses by country and order volume, models supplier landed costs, compares factory quotes, and checks OFAC sanctions before wiring a deposit.
-5. **[lapsed-vip-postcard-winback](skills/lapsed-vip-postcard-winback/SKILL.md)** (`TouchDrop B2B` + `Forthcast`)
-   Checks hero-SKU stock cover, models postcard winback ROI by region, and generates a sample postcard preview for lapsed high-value buyers.
+5. **[lapsed-vip-postcard-winback](skills/lapsed-vip-postcard-winback/SKILL.md)** (`TouchDrop B2B & B2C` + `Forthcast`)
+   Checks hero-SKU stock cover, models postcard winback ROI by region, generates sample proofs for lapsed high-value buyers, and drafts one-off personal VIP thank-you postcards via `touchdrop-b2c`.
 
 ## All 7 Live Remote MCP Endpoints (Streamable HTTP)
 
@@ -65,12 +65,15 @@ Four servers are already live in Anthropic's official Claude Connector Directory
 
 | Server | Claude Directory | Also Live On |
 | --- | --- | --- |
-| **ForthSource Supplier Intel** | [Install in Claude](https://claude.ai/plugins/id/plugin_01GQ3LJuNdkxQtPNXvR48hfk?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
-| **ForthRoute Returns** | [Install in Claude](https://claude.ai/plugins/id/plugin_01VpbCDkRhUUdvs7siAryqzW?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
-| **Forthcast Inventory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01DeapRvA6czVkpw7qm3PeYC?via=directory) | ChatGPT Apps, Official MCP Registry, Glama, SealKeeper (Silver), Toolradar |
-| **ForthMatch 3PL Directory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01XUZ9WAfdTZShAFvqXN54Am?via=directory) | Official MCP Registry, Glama, SealKeeper (Bronze), Toolradar |
-| **ForthClear** | In review (connect via URL: `https://app.forthclear.io/mcp`) | ChatGPT Apps, Meta Muse, Official MCP Registry, Glama, SealKeeper (Silver), Toolradar |
-| **TouchDrop B2B & B2C** | In review (connect via `/mcp/b2b` or `/mcp/b2c`) | Official MCP Registry, Glama, Toolradar |
+| **ForthSource Supplier Intel** | [Install in Claude](https://claude.ai/plugins/id/plugin_01GQ3LJuNdkxQtPNXvR48hfk?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
+| **ForthRoute Returns** | [Install in Claude](https://claude.ai/plugins/id/plugin_01VpbCDkRhUUdvs7siAryqzW?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
+| **Forthcast Inventory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01DeapRvA6czVkpw7qm3PeYC?via=directory) | ChatGPT Apps, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Silver), Toolradar |
+| **ForthMatch 3PL Directory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01XUZ9WAfdTZShAFvqXN54Am?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
+| **ForthClear** | In review (connect via URL: `https://app.forthclear.io/mcp`) | ChatGPT Apps, Meta Muse, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Silver), Toolradar |
+| **TouchDrop B2B & B2C** | In review (connect via `/mcp/b2b` or `/mcp/b2c`) | Official MCP Registry, `grok-build.directory` (B2B & B2C), Apify Store (B2B), Glama, Toolradar |
+
+- **Grok Build Directory (`grok-build.directory`):** 7/7 live (`forthclear`, `forthcast`, `forthroute`, `forthmatch`, `forthsource`, `touchdrop-b2b`, `touchdrop-b2c`)
+- **Apify Store (`apify.com/forthsuite`):** 6/6 live Actors + Standby MCP Servers (`forthclear-wholesale-closeouts`, `forthmatch-3pl-directory-matcher`, `forthsource-supplier-verifier`, `touchdrop-direct-mail-postcards`, `shopify-oos-revenue-grader`, `shopify-returns-policy-grader`)
 
 ### One-Click Install in AWS Kiro
 
@@ -86,11 +89,11 @@ Four servers are already live in Anthropic's official Claude Connector Directory
 
 ## Privacy Policy & Support
 
-- **ForthClear:** [Privacy Policy](https://forthclear.io/privacy) | Support: `info@forthclear.io` ([Contact](https://forthclear.io/contact))
-- **Forthcast Inventory:** [Privacy Policy](https://www.forthcast.io/privacy) | Support: `info@forthcast.io`
-- **ForthRoute Returns:** [Privacy Policy](https://forthroute.io/privacy) | Support: `returns@forthroute.io`
-- **ForthMatch 3PL Directory:** [Privacy Policy](https://forthmatch.io/privacy) | Support: `info@forthmatch.io`
-- **ForthSource Supplier Intel:** [Privacy Policy](https://forthsource.io/privacy) | Support: `info@forthsource.io`
+- **ForthClear:** [Privacy Policy](https://forthclear.io/privacy-policy) | Support: `info@forthclear.io` ([Contact](https://forthclear.io/contact))
+- **Forthcast Inventory:** [Privacy Policy](https://www.forthcast.io/privacy-policy) | Support: `info@forthcast.io`
+- **ForthRoute Returns:** [Privacy Policy](https://forthroute.io/privacy-policy) | Support: `returns@forthroute.io`
+- **ForthMatch 3PL Directory:** [Privacy Policy](https://forthmatch.io/privacy-policy) | Support: `info@forthmatch.io`
+- **ForthSource Supplier Intel:** [Privacy Policy](https://forthsource.io/privacy-policy) | Support: `info@forthsource.io`
 - **TouchDrop Postcards (B2B & B2C):** [Privacy Policy](https://touchdrop.com.au/privacy) | Support: `support@touchdrop.com.au`
 
 ## Run on a Schedule (Daily or Weekly Autopilot)
