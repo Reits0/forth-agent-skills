@@ -17,7 +17,7 @@ Use this skill when a Shopify or D2C brand wants to win back lapsed customers wi
    - If `forthcast` is connected, verify that the brand's hero SKUs have at least 30 days of inventory cover so the winback offer does not drive traffic to an out-of-stock product.
 
 2. **Model postcard campaign ROI on TouchDrop**
-   - Ask for (or infer from the user's brief) the target market (`AU`, `US`, `UK`, `NL`, `EU`), audience size of lapsed buyers (`lapsed_customers`, typically 60 to 180 days since last order), and `average_order_value`.
+   - Ask for (or infer from the user's brief) the target market (`AU`, `US`, `UK`, `NL`), audience size of lapsed buyers (`lapsed_customers`, typically 60 to 180 days since last order), and `average_order_value`. (Only `US`, `AU`, `UK`, and `NL` are supported by `estimate_winback_roi`.)
    - Call `estimate_winback_roi` on `touchdrop-b2b` to estimate Starter/Growth/Scale send costs, break-even conversion rate, and projected net return.
 
 3. **Generate a sample postcard concept and campaign brief**

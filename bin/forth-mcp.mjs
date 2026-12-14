@@ -19,7 +19,7 @@ const SERVERS = {
   },
   forthcast: {
     url: "https://app.forthcast.io/mcp",
-    envToken: "FORTHCAST_API_KEY",
+    envToken: "FORTHCAST_OAUTH_TOKEN",
     label: "Forthcast Shopify Inventory Forecasting"
   },
   forthroute: {
@@ -29,22 +29,22 @@ const SERVERS = {
   },
   forthmatch: {
     url: "https://forthmatch.io/mcp",
-    envToken: "FORTHMATCH_API_KEY",
+    envToken: null,
     label: "ForthMatch 3PL Warehouse Directory"
   },
   forthsource: {
     url: "https://app.forthsource.io/mcp",
-    envToken: "FORTHSOURCE_API_KEY",
+    envToken: null,
     label: "ForthSource Supplier Intelligence"
   },
   "touchdrop-b2b": {
     url: "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2b",
-    envToken: "TOUCHDROP_API_KEY",
+    envToken: null,
     label: "TouchDrop B2B Postcard Retention"
   },
   "touchdrop-b2c": {
     url: "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2c",
-    envToken: "TOUCHDROP_API_KEY",
+    envToken: null,
     label: "TouchDrop B2C Postcards"
   }
 };
@@ -88,7 +88,12 @@ async function rpc(url, method, params = {}, opts = {}) {
     params
   });
   const started = Date.now();
-  const res = await fetch(url, { method: "POST", headers, body });
+  const res = await fetch(url, {
+    method: "POST",
+    headers,
+    body,
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000)
+  });
   const ms = Date.now() - started;
   const sessionId = res.headers.get("mcp-session-id") || opts.sessionId || null;
   const text = await res.text();
@@ -110,11 +115,30 @@ async function initSession(url, token) {
     },
     { token, id: 1 }
   );
+  // Send MCP lifecycle handshake notification (best-effort; ignore non-2xx on stateless endpoints)
+  try {
+    const headers = {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": PROTOCOL_VERSION,
+      "User-Agent": "forth-mcp-cli/1.1.0"
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (init.sessionId) headers["Mcp-Session-Id"] = init.sessionId;
+    await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized", params: {} }),
+      signal: AbortSignal.timeout(10_000)
+    });
+  } catch {
+    // Non-fatal on stateless servers
+  }
   return init;
 }
 
 function getToken(serverCfg, cliToken) {
-  return cliToken || process.env[serverCfg.envToken] || process.env.FORTH_MCP_TOKEN || null;
+  return cliToken || (serverCfg.envToken ? process.env[serverCfg.envToken] : null) || process.env.FORTH_MCP_TOKEN || null;
 }
 
 function usage() {
@@ -128,14 +152,15 @@ Commands:
                                                       Call a tool and print structured output
 
 Servers: ${Object.keys(SERVERS).join(", ")}
-Auth:    Pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_API_KEY / FORTHROUTE_API_KEY / FORTH_MCP_TOKEN.`);
+Auth:    Public tools need no token. For authenticated store/buyer tools pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_OAUTH_TOKEN / FORTHROUTE_API_KEY / FORTH_MCP_TOKEN.`);
 }
 
 function parseScalar(raw) {
   if (raw === "true") return true;
   if (raw === "false") return false;
   if (raw === "null") return null;
-  if (/^-?\d+(\.\d+)?$/.test(raw)) return Number(raw);
+  // Preserve leading-zero identifiers like postal codes ("02138") or SKUs ("00123") as strings
+  if (/^-?(?:0|[1-9]\d*)(\.\d+)?$/.test(raw)) return Number(raw);
   if ((raw.startsWith("{") && raw.endsWith("}")) || (raw.startsWith("[") && raw.endsWith("]"))) {
     try { return JSON.parse(raw); } catch { /* fall through */ }
   }

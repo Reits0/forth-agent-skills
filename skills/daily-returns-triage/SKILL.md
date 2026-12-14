@@ -16,14 +16,17 @@ Use this skill for daily Shopify returns triage or monthly returns margin audits
 
 ## Workflow
 
-1. **Queue overview:** Call `get_returns_overview` to see pending (`REQUESTED`) counts, the oldest awaiting returns, top 30-day reasons, and whether Shopify label billing or the store return address has any blocking gaps.
-2. **Inspect awaiting returns:** Call `search_returns` (`status: ["REQUESTED"]`) and pull details with `get_return` for any high-value, damaged, or aging requests.
-3. **Diagnose missing labels:** If any approved return has no prepaid shipping label, call `explain_label_failure` to read the exact cause and next step in plain language without buying or retrying a label.
-4. **Margin & defect check (weekly or on request):**
+1. **No-auth quick start (if store OAuth is not connected yet):**
+   - Run `calculate_return_profit_impact` with the merchant's monthly order volume, return rate, and AOV, or `evaluate_keep_it_or_exchange_rule` for a specific SKU margin/shipping cost, before asking them to connect Shopify OAuth.
+2. **Queue overview (connected store):** Call `get_returns_overview` to see pending (`REQUESTED`) counts, the oldest awaiting returns, top 30-day reasons, and whether Shopify label billing or the store return address has any blocking gaps.
+3. **Inspect awaiting returns:** Call `search_returns` (`status: ["REQUESTED"]`) and pull details with `get_return` for any high-value, damaged, or aging requests.
+4. **Diagnose missing labels:** If any approved return has no prepaid shipping label, call `explain_label_failure` to read the exact cause and next step in plain language without buying or retrying a label.
+5. **Margin, liquidation & winback check (weekly or on request):**
    - Call `get_return_reason_and_sku_analytics` (`days: 30`) and `get_label_costs` (`days: 30`).
    - For low-price items where reverse shipping exceeds resale recovery, run `evaluate_keep_it_or_exchange_rule` to see whether a returnless keep-it refund or instant exchange saves money.
    - If damaged or open-box returns are piling up and cannot be restocked at full retail, surface the ForthClear clearance option.
-5. **Approval gate (mandatory before any write):**
+   - If repeat refunders or lapsed post-return customers need a winback nudge, call `touchdrop-b2b/estimate_winback_roi` to model a follow-up postcard campaign.
+6. **Approval gate (mandatory before any write):**
    - Present a short triage table: Return ID, Order #, Reason, Amount, Recommended Action (`Approve`, `Decline`, or `Review manually`).
    - Never call `approve_return` or `decline_return` without explicit confirmation from the merchant on the exact returns, because both update Shopify, email the customer, and may purchase a prepaid label.
 
