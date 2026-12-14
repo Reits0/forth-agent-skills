@@ -59,6 +59,51 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
 
 Or copy [`mcp.json`](mcp.json) directly into your MCP client config.
 
+### Windsurf (`mcp_config.json`)
+
+Windsurf Cascade expects `serverUrl` for remote Streamable HTTP MCP servers inside `~/.codeium/windsurf/mcp_config.json` (Windows: `%USERPROFILE%\.codeium\windsurf\mcp_config.json`).
+
+**Forthsuite ecommerce ops servers (5 servers):**
+
+```json
+{
+  "mcpServers": {
+    "forthclear": {
+      "serverUrl": "https://app.forthclear.io/mcp"
+    },
+    "forthcast": {
+      "serverUrl": "https://app.forthcast.io/mcp"
+    },
+    "forthroute": {
+      "serverUrl": "https://app.forthroute.io/mcp"
+    },
+    "forthmatch": {
+      "serverUrl": "https://forthmatch.io/mcp"
+    },
+    "forthsource": {
+      "serverUrl": "https://app.forthsource.io/mcp"
+    }
+  }
+}
+```
+
+**TouchDrop direct mail postcard servers (standalone):**
+
+```json
+{
+  "mcpServers": {
+    "touchdrop-b2b": {
+      "serverUrl": "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2b"
+    },
+    "touchdrop-b2c": {
+      "serverUrl": "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2c"
+    }
+  }
+}
+```
+
+Save `mcp_config.json` and refresh the MCP panel in Cascade (note: Windsurf enforces a ~100 active-tool cap across enabled servers, so enable only the servers you need).
+
 ### One-Click Install in Claude Directory
 
 Four servers are already live in Anthropic's official Claude Connector Directory (install directly in Claude Web, Desktop, or Code):
