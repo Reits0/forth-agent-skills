@@ -124,7 +124,8 @@ function isMatchingTerminalResponse(msg, expectedId) {
 }
 
 function parseSseOrJson(text, expectedId = null, contentType = "") {
-  const trimmed = text.trim();
+  const cleanText = String(text || "").replace(/^\uFEFF/, "");
+  const trimmed = cleanText.trim();
   if (!trimmed) {
     throw new Error("Empty MCP response body (expected terminal JSON-RPC response)");
   }
@@ -145,7 +146,7 @@ function parseSseOrJson(text, expectedId = null, contentType = "") {
     return parsed;
   }
 
-  const eventPayloads = decodeSseEvents(text);
+  const eventPayloads = decodeSseEvents(cleanText);
   if (eventPayloads.length === 0) {
     throw new Error(`Unexpected non-JSON MCP response: ${trimmed.slice(0, 200)}`);
   }
@@ -301,7 +302,7 @@ function getToken(serverCfg, cliToken, allowGenericFallback = false) {
 }
 
 function resolveProfileEntries(profileName) {
-  if (!profileName) return Object.entries(SERVERS);
+  if (profileName === null || profileName === undefined) return Object.entries(SERVERS);
   const profile = PROFILES[profileName];
   if (!profile) {
     throw new Error(`Unknown profile "${profileName}". Available profiles: ${Object.keys(PROFILES).join(", ")}`);
@@ -460,7 +461,14 @@ async function main() {
       })
     );
     console.log(JSON.stringify(results, null, 2));
-    if (results.some((r) => !r.ok)) process.exit(1);
+    if (results.some((r) => !r.ok)) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd !== "tools" && cmd !== "call") {
+    console.error(`Unknown command "${cmd}".`);
+    usage();
+    process.exitCode = 2;
     return;
   }
 
@@ -468,7 +476,17 @@ async function main() {
   const cfg = SERVERS[serverName];
   if (!cfg) {
     console.error(`Unknown server "${serverName}". Available: ${Object.keys(SERVERS).join(", ")}`);
-    process.exit(2);
+    process.exitCode = 2;
+    return;
+  }
+  if (cliProfile !== null) {
+    const allowedEntries = resolveProfileEntries(cliProfile);
+    const allowedIds = allowedEntries.map(([id]) => id);
+    if (!allowedIds.includes(serverName)) {
+      console.error(`Server "${serverName}" is not in profile "${cliProfile}" (allowed: ${allowedIds.join(", ")})`);
+      process.exitCode = 2;
+      return;
+    }
   }
   const token = getToken(cfg, cliToken, true);
 
@@ -497,7 +515,8 @@ async function main() {
     const toolName = positional[2];
     if (!toolName) {
       console.error("Usage: forth-mcp call <server> <tool> ['{\"arg\":\"val\"}']");
-      process.exit(2);
+      process.exitCode = 2;
+      return;
     }
     let toolArgs = {};
     if (positional[3]) {
@@ -515,12 +534,13 @@ async function main() {
     const hasError = Boolean(call.payload?.error) || Boolean(call.payload?.result?.isError);
     if (wantRaw) {
       console.log(JSON.stringify(call.payload, null, 2));
-      if (hasError) process.exit(1);
+      if (hasError) process.exitCode = 1;
       return;
     }
     if (call.payload?.error) {
       console.error(JSON.stringify(call.payload.error, null, 2));
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
     const res = call.payload?.result || {};
     if (res.structuredContent && typeof res.structuredContent === "object" && Object.keys(res.structuredContent).length > 0) {
@@ -531,16 +551,16 @@ async function main() {
     } else {
       console.log(JSON.stringify(res, null, 2));
     }
-    if (res.isError) process.exit(1);
+    if (res.isError) process.exitCode = 1;
     return;
   }
 
   console.error(`Unknown command "${cmd}".`);
   usage();
-  process.exit(2);
+  process.exitCode = 2;
 }
 
 main().catch((err) => {
   console.error(err.message || err);
-  process.exit(1);
+  process.exitCode = 1;
 });
