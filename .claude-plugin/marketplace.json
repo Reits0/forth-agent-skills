@@ -5,15 +5,15 @@
     "url": "https://forthsuite.io"
   },
   "metadata": {
-    "description": "Official Forthsuite and TouchDrop agent skills, headless MCP CLI, and Streamable HTTP connector pack for ecommerce operators.",
-    "version": "1.1.0"
+    "description": "Official Forthsuite agent skills, headless MCP CLI, and Streamable HTTP connector pack for ecommerce operators.",
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "forth-agent-skills",
       "source": "./",
-      "description": "5 autonomous ecommerce operator playbooks (wholesale sourcing, weekly inventory & liquidation, daily returns triage, 3PL & supplier scouting, lapsed VIP postcard winback) wired to all 7 live Forthsuite and TouchDrop MCP servers.",
-      "version": "1.1.0",
+      "description": "4 autonomous ecommerce operator playbooks (wholesale sourcing, weekly inventory & liquidation, daily returns triage, 3PL & supplier scouting) wired to all 5 live Forthsuite MCP servers.",
+      "version": "1.2.0",
       "author": {
         "name": "Forthsuite"
       },
@@ -27,7 +27,6 @@
         "wholesale",
         "3pl",
         "suppliers",
-        "postcards",
         "mcp"
       ]
     }

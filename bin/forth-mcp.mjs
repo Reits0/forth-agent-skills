@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
- * forth-mcp: Zero-dependency headless CLI for calling the 7 live Forthsuite & TouchDrop
+ * forth-mcp: Zero-dependency headless CLI for calling the 5 live Forthsuite
  * Streamable HTTP MCP servers from cron jobs, coding agents, or shell pipelines with
  * zero idle context-window overhead.
  *
  * Usage:
- *   forth-mcp servers
- *   forth-mcp ping
- *   forth-mcp tools <server> [--json]
- *   forth-mcp call <server> <tool> ['{"arg":"val"}'] [--token <bearer>] [--raw]
+ *   forth-mcp servers [--profile wholesale|inventory|returns]
+ *   forth-mcp ping [--profile wholesale|inventory|returns] [--timeout MS]
+ *   forth-mcp config [--profile wholesale|inventory|returns] [--windsurf]
+ *   forth-mcp tools <server> [--json] [--token T] [--timeout MS]
+ *   forth-mcp call <server> <tool> ['{"arg":"val"}'] [--arg k=v ...] [--arg-str k=v ...] [--token T] [--timeout MS] [--raw]
  */
 
 const SERVERS = {
@@ -36,48 +37,139 @@ const SERVERS = {
     url: "https://app.forthsource.io/mcp",
     envToken: "FORTHSOURCE_API_KEY",
     label: "ForthSource Supplier Intelligence"
+  }
+};
+
+const PROFILES = {
+  wholesale: {
+    servers: ["forthclear", "forthmatch", "forthsource"],
+    description: "Wholesale closeout sourcing, 3PL matching, and factory supplier checks"
   },
-  "touchdrop-b2b": {
-    url: "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2b",
-    envToken: null,
-    label: "TouchDrop B2B Postcard Retention"
+  inventory: {
+    servers: ["forthcast", "forthclear", "forthsource"],
+    description: "Shopify inventory forecasting, purchase orders, backup suppliers, and overstock clearance"
   },
-  "touchdrop-b2c": {
-    url: "https://touchdrop-studio-v3-829732776334.us-central1.run.app/mcp/b2c",
-    envToken: null,
-    label: "TouchDrop B2C Postcards"
+  returns: {
+    servers: ["forthroute", "forthclear"],
+    description: "Shopify returns triage, prepaid label diagnostics, and returned-stock liquidation"
   }
 };
 
 const PROTOCOL_VERSION = "2025-11-25";
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+const MAX_TOOL_PAGES = 20;
 
-function parseSseOrJson(text, expectedId = null) {
-  const trimmed = text.trim();
-  if (!trimmed) return {};
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    return JSON.parse(trimmed);
+async function readResponseTextBounded(res, maxBytes = MAX_RESPONSE_BYTES) {
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const text = await res.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new Error(`MCP response exceeded ${maxBytes} byte limit`);
+    }
+    return text;
   }
-  const dataLines = trimmed
-    .split(/\r?\n/)
-    .filter((line) => line.startsWith("data:"))
-    .map((line) => line.slice(5).trim())
-    .filter(Boolean);
-  if (dataLines.length === 0) {
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch { /* ignore */ }
+        throw new Error(`MCP response exceeded ${maxBytes} byte limit`);
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* ignore */ }
+  }
+  return Buffer.concat(chunks, total).toString("utf8");
+}
+
+function decodeSseEvents(text) {
+  const events = [];
+  const lines = text.split(/\r?\n/);
+  let dataLines = [];
+  const flush = () => {
+    if (dataLines.length === 0) return;
+    const raw = dataLines.join("\n").trim();
+    dataLines = [];
+    if (!raw || raw === "[DONE]") return;
+    events.push(raw);
+  };
+  for (const line of lines) {
+    if (line === "") {
+      flush();
+      continue;
+    }
+    if (line.startsWith(":")) continue;
+    const colonIdx = line.indexOf(":");
+    const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
+    let value = colonIdx === -1 ? "" : line.slice(colonIdx + 1);
+    if (value.startsWith(" ")) value = value.slice(1);
+    if (field === "data") {
+      dataLines.push(value);
+    }
+  }
+  flush();
+  return events;
+}
+
+function isMatchingTerminalResponse(msg, expectedId) {
+  if (!msg || typeof msg !== "object" || Array.isArray(msg)) return false;
+  if (expectedId !== null && msg.id !== expectedId) return false;
+  return Object.prototype.hasOwnProperty.call(msg, "result") || Object.prototype.hasOwnProperty.call(msg, "error");
+}
+
+function parseSseOrJson(text, expectedId = null, contentType = "") {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    throw new Error("Empty MCP response body (expected terminal JSON-RPC response)");
+  }
+  const ct = String(contentType || "").toLowerCase();
+  const isSse = ct.includes("text/event-stream") || (!trimmed.startsWith("{") && !trimmed.startsWith("["));
+  if (!isSse) {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) {
+      const match = parsed.find((item) => isMatchingTerminalResponse(item, expectedId));
+      if (!match) {
+        throw new Error(`No matching JSON-RPC response for id=${expectedId} in batch response`);
+      }
+      return match;
+    }
+    if (!isMatchingTerminalResponse(parsed, expectedId)) {
+      throw new Error(`Unexpected JSON-RPC response (expected terminal result/error for id=${expectedId}, got id=${parsed?.id})`);
+    }
+    return parsed;
+  }
+
+  const eventPayloads = decodeSseEvents(text);
+  if (eventPayloads.length === 0) {
     throw new Error(`Unexpected non-JSON MCP response: ${trimmed.slice(0, 200)}`);
   }
   const parsed = [];
-  for (const dl of dataLines) {
-    try { parsed.push(JSON.parse(dl)); } catch { /* ignore keepalives */ }
+  for (const raw of eventPayloads) {
+    try {
+      const obj = JSON.parse(raw);
+      if (Array.isArray(obj)) {
+        for (const item of obj) parsed.push(item);
+      } else {
+        parsed.push(obj);
+      }
+    } catch {
+      // ignore non-JSON keepalive payloads
+    }
   }
   if (parsed.length === 0) {
     throw new Error(`No JSON-RPC payload found in SSE stream: ${trimmed.slice(0, 200)}`);
   }
-  if (expectedId !== null) {
-    const exact = parsed.find((p) => p && typeof p === "object" && p.id === expectedId);
-    if (exact) return exact;
+  const exact = parsed.find((p) => isMatchingTerminalResponse(p, expectedId));
+  if (!exact) {
+    throw new Error(`SSE stream ended without terminal JSON-RPC response for id=${expectedId}`);
   }
-  const withResultOrError = [...parsed].reverse().find((p) => p && typeof p === "object" && ("result" in p || "error" in p));
-  return withResultOrError || parsed[parsed.length - 1];
+  return exact;
 }
 
 async function rpc(url, method, params = {}, opts = {}) {
@@ -86,7 +178,7 @@ async function rpc(url, method, params = {}, opts = {}) {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
     "MCP-Protocol-Version": protocolVersion,
-    "User-Agent": "forth-mcp-cli/1.1.0"
+    "User-Agent": "forth-mcp-cli/1.2.0"
   };
   if (opts.token) {
     headers.Authorization = `Bearer ${opts.token}`;
@@ -110,11 +202,12 @@ async function rpc(url, method, params = {}, opts = {}) {
   });
   const ms = Date.now() - started;
   const sessionId = res.headers.get("mcp-session-id") || opts.sessionId || null;
-  const text = await res.text();
+  const contentType = res.headers.get("content-type") || "";
+  const text = await readResponseTextBounded(res);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} from ${url} (${ms}ms): ${text.slice(0, 300)}`);
   }
-  const payload = parseSseOrJson(text, reqId);
+  const payload = parseSseOrJson(text, reqId, contentType);
   return { payload, sessionId, ms, status: res.status };
 }
 
@@ -125,21 +218,24 @@ async function initSession(url, token, timeoutMs = 30_000) {
     {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "forth-mcp-cli", version: "1.1.0" }
+      clientInfo: { name: "forth-mcp-cli", version: "1.2.0" }
     },
     { token, id: 1, timeoutMs }
   );
   if (init.payload?.error) {
     throw new Error(`MCP initialize error (${init.payload.error.code}): ${init.payload.error.message || JSON.stringify(init.payload.error)}`);
   }
-  const protocolVersion = init.payload?.result?.protocolVersion || PROTOCOL_VERSION;
+  const protocolVersion = init.payload?.result?.protocolVersion;
+  if (typeof protocolVersion !== "string" || !protocolVersion.trim()) {
+    throw new Error("Invalid MCP initialize response: missing result.protocolVersion");
+  }
   // Send MCP lifecycle handshake notification (best-effort; ignore non-2xx on stateless endpoints)
   try {
     const headers = {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
       "MCP-Protocol-Version": protocolVersion,
-      "User-Agent": "forth-mcp-cli/1.1.0"
+      "User-Agent": "forth-mcp-cli/1.2.0"
     };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (init.sessionId) headers["Mcp-Session-Id"] = init.sessionId;
@@ -155,6 +251,44 @@ async function initSession(url, token, timeoutMs = 30_000) {
   return { ...init, protocolVersion };
 }
 
+async function listAllTools(url, { token = null, sessionId = null, protocolVersion = PROTOCOL_VERSION, timeoutMs = 30_000 } = {}) {
+  const allTools = [];
+  const seenCursors = new Set();
+  let cursor = undefined;
+  let reqId = 2;
+  let totalMs = 0;
+
+  for (let page = 0; page < MAX_TOOL_PAGES; page++) {
+    const params = cursor ? { cursor } : {};
+    const list = await rpc(url, "tools/list", params, {
+      token,
+      sessionId,
+      protocolVersion,
+      id: reqId++,
+      timeoutMs
+    });
+    totalMs += list.ms;
+    if (list.payload?.error) {
+      throw new Error(`tools/list error (${list.payload.error.code}): ${list.payload.error.message || JSON.stringify(list.payload.error)}`);
+    }
+    const result = list.payload?.result;
+    if (!result || !Array.isArray(result.tools)) {
+      throw new Error("Invalid MCP tools/list response: missing result.tools array");
+    }
+    allTools.push(...result.tools);
+    const nextCursor = typeof result.nextCursor === "string" && result.nextCursor.trim() ? result.nextCursor : null;
+    if (!nextCursor) {
+      return { tools: allTools, ms: totalMs, pages: page + 1 };
+    }
+    if (seenCursors.has(nextCursor)) {
+      throw new Error(`tools/list pagination cycle detected on cursor "${nextCursor}"`);
+    }
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  }
+  throw new Error(`tools/list pagination exceeded maximum of ${MAX_TOOL_PAGES} pages`);
+}
+
 function getToken(serverCfg, cliToken, allowGenericFallback = false) {
   if (cliToken) return cliToken;
   if (serverCfg.envToken && process.env[serverCfg.envToken]) {
@@ -166,18 +300,33 @@ function getToken(serverCfg, cliToken, allowGenericFallback = false) {
   return null;
 }
 
+function resolveProfileEntries(profileName) {
+  if (!profileName) return Object.entries(SERVERS);
+  const profile = PROFILES[profileName];
+  if (!profile) {
+    throw new Error(`Unknown profile "${profileName}". Available profiles: ${Object.keys(PROFILES).join(", ")}`);
+  }
+  return profile.servers.map((id) => [id, SERVERS[id]]);
+}
+
 function usage() {
-  console.log(`forth-mcp v1.1.0 - Headless CLI for Forthsuite & TouchDrop MCP servers
+  const profileLines = Object.entries(PROFILES)
+    .map(([name, p]) => `  ${name.padEnd(10)} ${p.servers.join(", ")} (${p.description})`)
+    .join("\n");
+  console.log(`forth-mcp v1.2.0 - Headless CLI for Forthsuite MCP servers
 
 Commands:
-  forth-mcp servers                                   List all 7 live MCP endpoints
-  forth-mcp ping                                      Health-check all 7 servers with latency & tool count
-  forth-mcp tools <server> [--json]                   List available tools for a server
+  forth-mcp servers [--profile <name>]                List live Forthsuite MCP endpoints
+  forth-mcp ping [--profile <name>] [--timeout MS]    Health-check servers with latency & tool count
+  forth-mcp config [--profile <name>] [--windsurf]    Print ready-to-paste MCP client JSON
+  forth-mcp tools <server> [--json]                   List available tools for a server (follows pagination)
   forth-mcp call <server> <tool> ['{...}'] [--arg k=v ...] [--arg-str k=v ...] [--token T] [--timeout MS] [--raw]
                                                       Call a tool and print structured output
 
-Servers: ${Object.keys(SERVERS).join(", ")}
-Auth:    Public tools need no token. For authenticated store/buyer tools pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_OAUTH_TOKEN / FORTHROUTE_API_KEY / FORTHSOURCE_API_KEY (or FORTH_MCP_TOKEN when calling a single auth-enabled server).`);
+Servers:  ${Object.keys(SERVERS).join(", ")}
+Profiles:
+${profileLines}
+Auth:     Public tools need no token. For authenticated store/buyer tools pass --token <key> or set FORTHCLEAR_API_KEY / FORTHCAST_OAUTH_TOKEN / FORTHROUTE_API_KEY / FORTHSOURCE_API_KEY (or FORTH_MCP_TOKEN when calling a single auth-enabled server).`);
 }
 
 function parseScalar(raw) {
@@ -210,8 +359,10 @@ async function main() {
 
   let cliToken = null;
   let cliTimeoutMs = null;
+  let cliProfile = null;
   let wantJson = false;
   let wantRaw = false;
+  let wantWindsurf = false;
   const kvArgs = {};
   const positional = [];
   for (let i = 0; i < args.length; i++) {
@@ -224,6 +375,11 @@ async function main() {
       const parsedMs = Number(args[++i]);
       if (!Number.isFinite(parsedMs) || parsedMs <= 0) throw new Error("--timeout must be a positive number of milliseconds.");
       cliTimeoutMs = parsedMs;
+    } else if (a === "--profile") {
+      if (i + 1 >= args.length) throw new Error(`--profile requires one of: ${Object.keys(PROFILES).join(", ")}`);
+      cliProfile = String(args[++i]).trim().toLowerCase();
+    } else if (a.startsWith("--profile=")) {
+      cliProfile = a.slice("--profile=".length).trim().toLowerCase();
     } else if (a === "--arg") {
       if (i + 1 >= args.length) throw new Error("--arg requires key=value.");
       const pair = args[++i];
@@ -240,6 +396,8 @@ async function main() {
       wantJson = true;
     } else if (a === "--raw") {
       wantRaw = true;
+    } else if (a === "--windsurf") {
+      wantWindsurf = true;
     } else {
       positional.push(a);
     }
@@ -248,7 +406,8 @@ async function main() {
   const cmd = positional[0];
 
   if (cmd === "servers") {
-    const out = Object.entries(SERVERS).map(([id, cfg]) => ({
+    const entries = resolveProfileEntries(cliProfile);
+    const out = entries.map(([id, cfg]) => ({
       id,
       url: cfg.url,
       envToken: cfg.envToken,
@@ -258,25 +417,40 @@ async function main() {
     return;
   }
 
+  if (cmd === "config") {
+    const entries = resolveProfileEntries(cliProfile);
+    const mcpServers = {};
+    for (const [id, cfg] of entries) {
+      mcpServers[id] = wantWindsurf
+        ? { serverUrl: cfg.url }
+        : { type: "http", url: cfg.url };
+    }
+    console.log(JSON.stringify({ mcpServers }, null, 2));
+    return;
+  }
+
   if (cmd === "ping") {
+    const entries = resolveProfileEntries(cliProfile);
     const pingTimeout = cliTimeoutMs ?? 30_000;
     const results = await Promise.all(
-      Object.entries(SERVERS).map(async ([id, cfg]) => {
+      entries.map(async ([id, cfg]) => {
         try {
           // Never broadcast FORTH_MCP_TOKEN or --token across unrelated remote origins during ping
           const init = await initSession(cfg.url, null, pingTimeout);
-          const list = await rpc(cfg.url, "tools/list", {}, { sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: pingTimeout });
-          if (list.payload?.error) {
-            throw new Error(`tools/list error (${list.payload.error.code}): ${list.payload.error.message || JSON.stringify(list.payload.error)}`);
-          }
-          const tools = list.payload?.result?.tools || [];
-          const bytes = Buffer.byteLength(JSON.stringify(list.payload?.result || {}), "utf8");
+          const list = await listAllTools(cfg.url, {
+            token: null,
+            sessionId: init.sessionId,
+            protocolVersion: init.protocolVersion,
+            timeoutMs: pingTimeout
+          });
+          const bytes = Buffer.byteLength(JSON.stringify({ tools: list.tools }), "utf8");
           return {
             server: id,
             ok: true,
             init_ms: init.ms,
             list_ms: list.ms,
-            tools: tools.length,
+            tools: list.tools.length,
+            pages: list.pages,
             schema_kb: Number((bytes / 1024).toFixed(1)),
             url: cfg.url
           };
@@ -301,12 +475,13 @@ async function main() {
   if (cmd === "tools") {
     const toolsTimeout = cliTimeoutMs ?? 30_000;
     const init = await initSession(cfg.url, token, toolsTimeout);
-    const list = await rpc(cfg.url, "tools/list", {}, { token, sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: toolsTimeout });
-    if (list.payload?.error) {
-      console.error(JSON.stringify(list.payload.error, null, 2));
-      process.exit(1);
-    }
-    const tools = list.payload?.result?.tools || [];
+    const list = await listAllTools(cfg.url, {
+      token,
+      sessionId: init.sessionId,
+      protocolVersion: init.protocolVersion,
+      timeoutMs: toolsTimeout
+    });
+    const tools = list.tools;
     if (wantJson) {
       console.log(JSON.stringify(tools, null, 2));
     } else {
@@ -337,8 +512,10 @@ async function main() {
       { name: toolName, arguments: toolArgs },
       { token, sessionId: init.sessionId, protocolVersion: init.protocolVersion, id: 2, timeoutMs: callTimeout }
     );
+    const hasError = Boolean(call.payload?.error) || Boolean(call.payload?.result?.isError);
     if (wantRaw) {
       console.log(JSON.stringify(call.payload, null, 2));
+      if (hasError) process.exit(1);
       return;
     }
     if (call.payload?.error) {
