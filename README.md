@@ -89,15 +89,26 @@ Save `mcp_config.json` and refresh the MCP panel in Cascade (note: Windsurf enfo
 
 ### One-Click Install in Claude Directory
 
-Four Forthsuite servers are already live in Anthropic's official Claude Connector Directory (install directly in Claude Web, Desktop, or Code):
+All five Forthsuite servers are now live in Anthropic's official Claude Directory (install directly in Claude Web, Desktop, or Claude Code):
 
 | Server | Claude Directory | Also Live On |
 | --- | --- | --- |
-| **ForthSource Supplier Intel** | [Install in Claude](https://claude.ai/plugins/id/plugin_01GQ3LJuNdkxQtPNXvR48hfk?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
-| **ForthRoute Returns** | [Install in Claude](https://claude.ai/plugins/id/plugin_01VpbCDkRhUUdvs7siAryqzW?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
-| **Forthcast Inventory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01DeapRvA6czVkpw7qm3PeYC?via=directory) | ChatGPT Apps, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Silver), Toolradar |
-| **ForthMatch 3PL Directory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01XUZ9WAfdTZShAFvqXN54Am?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Bronze), Toolradar |
-| **ForthClear** | In review (connect via URL: `https://app.forthclear.io/mcp`) | ChatGPT Apps, Meta Muse, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper (Silver), Toolradar |
+| **ForthClear (Wholesale & Liquidation)** | [Install Plugin in Claude](https://claude.ai/customize/plugins/id/8abe4b84-51b7-41d6-ba60-6e23ce6ac2aa%40anthropic-plugin-directory?via=directory) | ChatGPT Apps, Meta Muse, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper, Toolradar |
+| **ForthSource Supplier Intel** | [Install in Claude](https://claude.ai/plugins/id/plugin_01GQ3LJuNdkxQtPNXvR48hfk?via=directory) | ChatGPT Apps, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper, Toolradar |
+| **ForthRoute Returns** | [Install in Claude](https://claude.ai/plugins/id/plugin_01VpbCDkRhUUdvs7siAryqzW?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper, Toolradar |
+| **Forthcast Inventory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01DeapRvA6czVkpw7qm3PeYC?via=directory) | ChatGPT Apps, Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper, Toolradar |
+| **ForthMatch 3PL Directory** | [Install in Claude](https://claude.ai/plugins/id/plugin_01XUZ9WAfdTZShAFvqXN54Am?via=directory) | Official MCP Registry, `grok-build.directory`, Apify Store, Glama, SealKeeper, Toolradar |
+
+#### Ready-to-Run ForthClear Prompts in Claude
+
+Once you install the [ForthClear Claude Plugin](https://claude.ai/customize/plugins/id/8abe4b84-51b7-41d6-ba60-6e23ce6ac2aa%40anthropic-plugin-directory?via=directory), paste any of these into Claude or Claude Code:
+
+1. **Wholesale buyer deal scout + margin check:**
+   > Search ForthClear for US or EU wholesale overstock lots under $15/unit in apparel or consumer goods. Run `simulate_resale_margin` on the top 5 matches against typical Amazon/eBay resale prices, rank them by net margin after fees and shipping, and draft a quote request for the best one.
+2. **Seller excess-stock upload (manifest or store URL):**
+   > Here is our slow-moving inventory CSV / Shopify collection URL. Use ForthClear (`import_listing_from_url` or `create_listings_from_manifest`) to turn these SKUs into draft B2B wholesale listings at 40% off RRP with clear case MOQs, and show me the drafts before publishing.
+3. **Weekly restock and liquidation monitor:**
+   > Check ForthClear for new wholesale lots in [your category] listed in the last 7 days, compare unit cost against my target landed price of $[X], and if nothing fits, prepare a `request_inventory_sourcing` brief so verified sellers can pitch stock directly.
 
 - **Grok Build Directory (`grok-build.directory`):** 5/5 Forthsuite servers live (`forthclear`, `forthcast`, `forthroute`, `forthmatch`, `forthsource`)
 - **Apify Store (`apify.com/forthsuite`):** 5 Forthsuite Actors + Standby MCP Servers (`forthclear-wholesale-closeouts`, `forthmatch-3pl-directory-matcher`, `forthsource-supplier-verifier`, `shopify-oos-revenue-grader`, `shopify-returns-policy-grader`)
