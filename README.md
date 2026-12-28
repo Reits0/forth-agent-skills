@@ -119,6 +119,18 @@ Once you install the [ForthClear Claude Plugin](https://claude.ai/customize/plug
 - **Grok Build Directory (`grok-build.directory`):** 5/5 Forthsuite servers live (`forthclear`, `forthcast`, `forthroute`, `forthmatch`, `forthsource`)
 - **Apify Store (`apify.com/forthsuite`):** 5 Forthsuite Actors + Standby MCP Servers (`forthclear-wholesale-closeouts`, `forthmatch-3pl-directory-matcher`, `forthsource-supplier-verifier`, `shopify-oos-revenue-grader`, `shopify-returns-policy-grader`)
 
+### Forth MCP Directory & Docs Index (Global + EN/ZH)
+
+| Server | Docs | ModelScope (EN/ZH) | LobeHub | Official MCP Registry | ChatGPT Apps / Other |
+| --- | --- | --- | --- | --- | --- |
+| **ForthClear** | [MCP Docs](https://app.forthclear.io/developers/mcp) | [ModelScope](https://modelscope.cn/mcp/servers/forthsuite/ForthClear) | [LobeHub](https://lobehub.com/mcp/forthclear-mcp) | [`io.forthclear/liquidation`](https://registry.modelcontextprotocol.io/v0/servers?search=io.forthclear/liquidation) | [ChatGPT Apps](https://chatgpt.com/plugins/plugin_asdk_app_6ac29d3f24548191b669ffe5feb8e335), Meta Muse |
+| **ForthSource** | [MCP Docs](https://forthsource.io/docs/mcp) | [ModelScope](https://modelscope.cn/mcp/servers/forthsuite/ForthSource) | [LobeHub](https://lobehub.com/mcp/forthsource-mcp) | [`io.forthsource.app/supplier-intel`](https://registry.modelcontextprotocol.io/v0/servers?search=io.forthsource.app/supplier-intel) | [ChatGPT Apps](https://chatgpt.com/plugins/plugin_asdk_app_6b0c3fd6d864819182ecba45f72076ad), [Coze](https://www.coze.com/store/plugin/7724243445640298501) |
+| **ForthMatch** | [MCP Docs](https://forthmatch.io/docs/mcp) | [ModelScope](https://modelscope.cn/mcp/servers/forthsuite/ForthMatch) | [LobeHub](https://lobehub.com/mcp/forthmatch-3pl-directory) | [`io.forthmatch/3pl-directory`](https://registry.modelcontextprotocol.io/v0/servers?search=io.forthmatch/3pl-directory) | [Glama](https://glama.ai/mcp/servers?query=forthmatch) |
+| **Forthcast** | [MCP Docs](https://www.forthcast.io/docs/mcp) | [ModelScope](https://modelscope.cn/mcp/servers/forthsuite/Forthcast) | [LobeHub](https://lobehub.com/mcp/forthcast-inventory) | [`io.forthcast/inventory`](https://registry.modelcontextprotocol.io/v0/servers?search=io.forthcast/inventory) | [ChatGPT Apps](https://chatgpt.com/plugins/plugin_asdk_app_6ac509c610c481918185c9abf265eca5) |
+| **ForthRoute** | [MCP Docs](https://forthroute.io/docs/mcp) | [ModelScope](https://modelscope.cn/mcp/servers/forthsuite/ForthRoute) | [LobeHub](https://lobehub.com/mcp/forthroute-mcp) | [`io.forthroute/returns`](https://registry.modelcontextprotocol.io/v0/servers?search=io.forthroute/returns) | [Glama](https://glama.ai/mcp/servers?query=forthroute) |
+
+All five servers are also published under the [ModelScope `@forthsuite` profile](https://modelscope.cn/profile/forthsuite) (syncing into Kimi Playground and Cherry Studio) and listed on [Glama MCP](https://glama.ai/mcp/servers?query=forth).
+
 ### One-Click Install in AWS Kiro
 
 | Server | One-Click Install |
