@@ -1,31 +1,81 @@
 {
-  "name": "ForthClear Wholesale & Liquidation Deal Scout (Remote MCP)",
+  "name": "ForthClear B2B Wholesale & Liquidation Deal Scout (Remote MCP + Margin Filter)",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## ForthClear Wholesale & Liquidation Deal Scout\n\n### What this workflow does\n1. Runs either on demand via **Chat** or every weekday morning via **Schedule Trigger**.\n2. Connects directly to ForthClear's live remote Streamable HTTP MCP server (`https://app.forthclear.io/mcp`, zero API key required for public catalog search & margin simulation).\n3. Filters matched wholesale/liquidation lots by maximum unit price (in cents) and minimum unit availability, estimates resale margin, and formats an actionable deal digest.\n\n### Setup (under 2 minutes)\n1. Attach your preferred chat model (OpenAI, Anthropic, or Gemini) to the **Wholesale Sourcing Agent** node.\n2. Keep the **ForthClear MCP Client** node pointed at `https://app.forthclear.io/mcp` (`httpStreamable`, `authentication: none`).\n3. Optional: adjust the default `max_price_cents` (`1500` = $15.00/unit) and `category_query` inside **Set Search Criteria**, and connect **Format Deal Digest** to Slack or Email.\n\n### Safety\nRead-only by default. Always review unit cost, MOQ, and shipping terms before requesting quotes or purchasing.",
+        "height": 420,
+        "width": 440,
+        "color": 4
+      },
+      "id": "fc-sticky-guide",
+      "name": "Sticky Note - Setup & Workflow Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-240, 80]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "fc-schedule-trigger",
+      "name": "Weekday Morning Deal Check (08:30)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 140]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q1",
+              "name": "chatInput",
+              "value": "Search ForthClear for US wholesale overstock lots under $15/unit (max_price: 1500 cents) in electronics or apparel. For the top 3 matches, inspect full MOQ and shipping terms with get_product_details, run simulate_resale_margin, and summarize unit cost, MOQ total, estimated net margin, and direct lot URL.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc-set-criteria",
+      "name": "Set Default Wholesale Search Criteria",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 140]
+    },
     {
       "parameters": {
         "public": false,
         "options": {
           "title": "ForthClear Wholesale Lot Scout",
-          "subtitle": "Search verified bulk liquidation inventory, estimate resale margins, or prepare seller quote requests via live ForthClear MCP."
+          "subtitle": "Ask for bulk liquidation inventory, unit economics, or supplier quotes via live ForthClear MCP."
         }
       },
       "id": "fc-chat-trigger",
-      "name": "When chat message received",
+      "name": "Interactive Buyer Chat Trigger",
       "type": "@n8n/n8n-nodes-langchain.chatTrigger",
       "typeVersion": 1.1,
-      "position": [240, 300]
+      "position": [240, 380]
     },
     {
       "parameters": {
         "options": {
-          "systemMessage": "You are a B2B wholesale and liquidation sourcing assistant connected to ForthClear via remote Streamable HTTP MCP. Use search_inventory or search_inventory_semantic to find live bulk lots, get_product_details for full manifests and MOQs, and simulate_resale_margin to check unit economics. Surface direct checkout or quote URLs clearly, ask for explicit confirmation before calling request_quote, and if no lot matches, offer to submit a structured brief via request_inventory_sourcing or post_wanted_request."
+          "systemMessage": "You are a B2B wholesale and liquidation sourcing analyst connected to ForthClear via remote Streamable HTTP MCP. Remember that max_price and min_price on search_inventory are in USD cents (for example, 1500 means $15.00/unit). Use search_inventory or search_inventory_semantic to find live bulk lots, get_product_details to verify exact MOQ and shipping terms, and simulate_resale_margin to model resale profit after fees and freight. Always present unit price, MOQ, minimum order total, ship-from location, and direct checkout or quote URLs clearly. Ask for explicit human confirmation before calling request_quote, and if no lot matches, offer to prepare a structured brief via request_inventory_sourcing."
         }
       },
       "id": "fc-agent",
       "name": "Wholesale Sourcing Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.9,
-      "position": [520, 300]
+      "position": [760, 260]
     },
     {
       "parameters": {
@@ -38,20 +88,105 @@
           "search_inventory_semantic",
           "get_product_details",
           "simulate_resale_margin",
-          "request_quote",
+          "get_pricing_recommendation",
           "request_inventory_sourcing",
           "post_wanted_request"
         ]
       },
       "id": "fc-mcp-client",
-      "name": "ForthClear MCP Client",
+      "name": "ForthClear Remote MCP Client",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.1,
-      "position": [640, 520]
+      "position": [780, 500]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-nonempty",
+              "leftValue": "={{ ($json.output || '').trim().length }}",
+              "rightValue": 40,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc-check-output",
+      "name": "Check Non-Empty Deal Brief",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1040, 260]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "digest_title",
+              "value": "ForthClear Daily Wholesale Deal Brief",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "generated_at_utc",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "deal_summary",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fc-format-digest",
+      "name": "Format Deal Digest (Connect Slack/Email)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1300, 200]
+    },
+    {
+      "parameters": {
+        "content": "### Connect Your Alert Channel\nAttach a **Slack**, **Email**, or **Google Sheets** node after **Format Deal Digest** to receive weekday wholesale lot alerts automatically.\n\n**Tip:** `max_price` is in USD cents (`1500` = $15.00).",
+        "height": 180,
+        "width": 320,
+        "color": 5
+      },
+      "id": "fc-sticky-output",
+      "name": "Sticky Note - Alert Output",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1260, 400]
     }
   ],
   "connections": {
-    "When chat message received": {
+    "Weekday Morning Deal Check (08:30)": {
+      "main": [
+        [
+          {
+            "node": "Set Default Wholesale Search Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Default Wholesale Search Criteria": {
       "main": [
         [
           {
@@ -62,12 +197,45 @@
         ]
       ]
     },
-    "ForthClear MCP Client": {
+    "Interactive Buyer Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "Wholesale Sourcing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ForthClear Remote MCP Client": {
       "ai_tool": [
         [
           {
             "node": "Wholesale Sourcing Agent",
             "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wholesale Sourcing Agent": {
+      "main": [
+        [
+          {
+            "node": "Check Non-Empty Deal Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Non-Empty Deal Brief": {
+      "main": [
+        [
+          {
+            "node": "Format Deal Digest (Connect Slack/Email)",
+            "type": "main",
             "index": 0
           }
         ]
