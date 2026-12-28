@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## ForthClear Wholesale & Liquidation Deal Scout\n\n### What this workflow does\n1. Runs either on demand via **Chat** or every weekday morning via **Schedule Trigger**.\n2. Connects directly to ForthClear's live remote Streamable HTTP MCP server (`https://app.forthclear.io/mcp`, zero API key required for public catalog search & margin simulation).\n3. Filters matched wholesale/liquidation lots by maximum unit price (in cents) and minimum unit availability, estimates resale margin, and formats an actionable deal digest.\n\n### Setup (under 2 minutes)\n1. Attach your preferred chat model (OpenAI, Anthropic, or Gemini) to the **Wholesale Sourcing Agent** node.\n2. Keep the **ForthClear MCP Client** node pointed at `https://app.forthclear.io/mcp` (`httpStreamable`, `authentication: none`).\n3. Optional: adjust the default `max_price_cents` (`1500` = $15.00/unit) and `category_query` inside **Set Search Criteria**, and connect **Format Deal Digest** to Slack or Email.\n\n### Safety\nRead-only by default. Always review unit cost, MOQ, and shipping terms before requesting quotes or purchasing.",
+        "content": "## ForthClear Wholesale & Liquidation Deal Scout\n\n### What this workflow does\n1. Runs on demand via **Chat** or every weekday morning via **Schedule Trigger**.\n2. Connects directly to ForthClear's live remote Streamable HTTP MCP server (`https://app.forthclear.io/mcp`, zero API key required for public catalog search and margin simulation).\n3. Filters matched wholesale and liquidation lots by maximum unit price (in cents) and minimum unit availability, estimates resale margin, and formats an actionable deal digest.\n\n### Setup (under 2 minutes)\n1. Select your OpenAI API credential in the **OpenAI Chat Model** node (or swap in Anthropic/Gemini).\n2. Keep the **ForthClear Remote MCP Client** node pointed at `https://app.forthclear.io/mcp` (`httpStreamable`, `authentication: none`).\n3. Optional: adjust the default `max_price` (`1500` = $15.00/unit) and category inside **Set Default Wholesale Search Criteria**, and connect **Format Deal Digest** to Slack or Email.\n\n### Safety\nRead-only by default. Always review unit cost, MOQ, and shipping terms before requesting quotes or purchasing.",
         "height": 420,
         "width": 440,
         "color": 4
@@ -74,12 +74,28 @@
       "id": "fc-agent",
       "name": "Wholesale Sourcing Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 1.9,
+      "typeVersion": 3,
       "position": [760, 260]
     },
     {
       "parameters": {
-        "sseEndpoint": "https://app.forthclear.io/mcp",
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "fc-openai-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [560, 500]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://app.forthclear.io/mcp",
         "serverTransport": "httpStreamable",
         "authentication": "none",
         "include": "selected",
@@ -96,8 +112,8 @@
       "id": "fc-mcp-client",
       "name": "ForthClear Remote MCP Client",
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
-      "typeVersion": 1.1,
-      "position": [780, 500]
+      "typeVersion": 1.2,
+      "position": [840, 500]
     },
     {
       "parameters": {
@@ -203,6 +219,17 @@
           {
             "node": "Wholesale Sourcing Agent",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Wholesale Sourcing Agent",
+            "type": "ai_languageModel",
             "index": 0
           }
         ]
