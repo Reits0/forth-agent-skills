@@ -28,7 +28,7 @@ Run ForthClear's live remote MCP endpoint (`https://app.forthclear.io/mcp`) insi
          "name": "search_inventory",
          "arguments": {
            "query": "{{1.category_or_keyword}}",
-           "max_price": 25,
+           "max_price": 2500,
            "ship_from": "US",
            "limit": 5
          }
