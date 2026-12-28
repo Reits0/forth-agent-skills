@@ -47,6 +47,12 @@ FORTHROUTE_API_KEY="fr_..." npx -y github:Reits0/forth-agent-skills call forthro
 4. **[3pl-and-supplier-scout](skills/3pl-and-supplier-scout/SKILL.md)** (`ForthMatch` + `ForthSource`)
    Shortlists matching 3PL fulfillment warehouses by country and order volume, models supplier landed costs, compares factory quotes, and checks OFAC sanctions before wiring a deposit.
 
+## Ready-to-Import Workflow Templates (n8n, Make, Shopify)
+
+1. **[n8n Wholesale Deal Scout](templates/n8n/README.md)** ([`forthclear-wholesale-scout.json`](templates/n8n/forthclear-wholesale-scout.json)): Drop-in n8n 3.6.0+ Streamable HTTP MCP workflow for scanning live wholesale lots, modeling resale margins, and preparing sourcing briefs.
+2. **[Make + Claude Cowork Daily Overstock Alert](templates/make-claude-cowork/README.md)** ([`forthclear-daily-overstock-alert.json`](templates/make-claude-cowork/forthclear-daily-overstock-alert.json)): Scheduled or webhook-triggered Make JSON-RPC scenario connecting Claude Cowork (`com.make/mcp-server`) to live ForthClear inventory.
+3. **[Shopify + ForthClear Side-by-Side `.mcp.json`](templates/shopify-claude-commerce/README.md)** ([`.mcp.json`](templates/shopify-claude-commerce/.mcp.json)): Pair `@shopify/dev-mcp` with ForthClear to price slow-moving Shopify SKUs for B2B liquidation.
+
 ## All 5 Live Remote MCP Endpoints (Streamable HTTP)
 
 | Server ID | Product | Remote MCP URL | Auth |

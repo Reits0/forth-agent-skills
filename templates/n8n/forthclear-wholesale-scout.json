@@ -1,0 +1,83 @@
+{
+  "name": "ForthClear Wholesale & Liquidation Deal Scout (Remote MCP)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": false,
+        "options": {
+          "title": "ForthClear Wholesale Lot Scout",
+          "subtitle": "Search verified bulk liquidation inventory, estimate resale margins, or prepare seller quote requests via live ForthClear MCP."
+        }
+      },
+      "id": "fc-chat-trigger",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a B2B wholesale and liquidation sourcing assistant connected to ForthClear via remote Streamable HTTP MCP. Use search_inventory or search_inventory_semantic to find live bulk lots, get_product_details for full manifests and MOQs, and simulate_resale_margin to check unit economics. Surface direct checkout or quote URLs clearly, ask for explicit confirmation before calling request_quote, and if no lot matches, offer to submit a structured brief via request_inventory_sourcing or post_wanted_request."
+        }
+      },
+      "id": "fc-agent",
+      "name": "Wholesale Sourcing Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://app.forthclear.io/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "none",
+        "include": "selected",
+        "includeTools": [
+          "search_inventory",
+          "search_inventory_semantic",
+          "get_product_details",
+          "simulate_resale_margin",
+          "request_quote",
+          "request_inventory_sourcing",
+          "post_wanted_request"
+        ]
+      },
+      "id": "fc-mcp-client",
+      "name": "ForthClear MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [640, 520]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Wholesale Sourcing Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ForthClear MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "Wholesale Sourcing Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

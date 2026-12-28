@@ -1,0 +1,40 @@
+{
+  "name": "ForthClear Daily Wholesale Overstock Alert (Make + Claude Cowork)",
+  "endpoint": "https://app.forthclear.io/mcp",
+  "protocol_version": "2025-11-25",
+  "http_module": {
+    "method": "POST",
+    "url": "https://app.forthclear.io/mcp",
+    "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2025-11-25"
+    },
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+        "name": "search_inventory",
+        "arguments": {
+          "query": "{{1.category_or_keyword}}",
+          "max_price": 25,
+          "ship_from": "US",
+          "limit": 5
+        }
+      }
+    }
+  },
+  "iterator_path": "result.structuredContent.products",
+  "fields": [
+    "name",
+    "unit_price_display",
+    "quantity_available",
+    "min_order_quantity",
+    "min_order_price_display",
+    "ship_from_country",
+    "instant_checkout_eligible",
+    "url",
+    "quote_url"
+  ]
+}
