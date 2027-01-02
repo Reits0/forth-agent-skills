@@ -19,7 +19,7 @@ Use this skill for recurring sourcing runs or ad-hoc wholesale lot hunting on [F
    - Target minimum net ROI or margin after channel fees and freight.
 
 2. **Search live inventory (parallel):**
-   - Call `search_inventory` with structured filters (`category`, `max_price` in **cents** — e.g. `1500` for `$15.00`, `min_quantity`, `condition`, `ship_from`). Note: `subscribe_to_query` uses `query.maxPrice` in **USD dollars**, whereas `search_inventory.max_price` uses **cents**.
+   - Call `search_inventory` with structured filters (`category`, `max_price` in **cents**, e.g. `1500` for `$15.00`, `min_quantity`, `condition`, `ship_from`). Note: `subscribe_to_query` uses `query.maxPrice` in **USD dollars**, whereas `search_inventory.max_price` uses **cents**.
    - Call `search_inventory_semantic` with natural-language intent if keyword results are sparse.
    - Pull full details with `get_product_details` on the top 3 to 5 candidates so you see exact unit price, MOQ, quantity available, shipping method, `market_price_benchmark` (live eBay/retail comps when available), and condition notes.
 
